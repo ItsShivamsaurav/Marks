@@ -1,0 +1,319 @@
+1 To perform image resizing, image type conversion, and line profile analysis.
+
+import cv2
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.png')
+G = cv2.cvtColor(I, cv2.COLOR_BGR2GRAY)
+R = cv2.resize(I, None, fx=0.5, fy=0.5)
+B = cv2.threshold(G, 127, 255, cv2.THRESH_BINARY)[1]
+
+plt.subplot(221); plt.imshow(cv2.cvtColor(I, cv2.COLOR_BGR2RGB)); plt.title('Original')
+plt.subplot(222); plt.imshow(R[:, :, ::-1]); plt.title('Resized')
+plt.subplot(223); plt.imshow(G, cmap='gray'); plt.title('Grayscale')
+plt.subplot(224); plt.imshow(B, cmap='gray'); plt.title('Binary')
+plt.show()
+
+plt.plot(G[G.shape[0] // 2, :])
+plt.title('Line Profile')
+plt.show()
+
+2 To perform colour band extraction, synthetic image creation, pixelization, false contouring, and pseudo-colour display.
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.png')
+B, G, R = cv2.split(I)
+
+S = np.zeros((256, 256), dtype=np.uint8)
+S[50:200, 50:200] = 255
+
+P = cv2.resize(cv2.resize(I, (32, 32)), (I.shape[1], I.shape[0]), interpolation=cv2.INTER_NEAREST)
+Gray = cv2.cvtColor(I, cv2.COLOR_BGR2GRAY)
+F = (Gray // 32) * 32
+C = cv2.applyColorMap(Gray, cv2.COLORMAP_JET)
+
+images = [R, G, B, S, P, C]
+titles = ['Red', 'Green', 'Blue', 'Synthetic', 'Pixelized', 'Pseudo colour']
+
+for i in range(6):
+    plt.subplot(2, 3, i + 1)
+    if i in [0, 1, 2, 3]:
+        plt.imshow(images[i], cmap='gray')
+    else:
+        plt.imshow(cv2.cvtColor(images[i], cv2.COLOR_BGR2RGB))
+    plt.title(titles[i])
+plt.show()
+
+plt.imshow(F, cmap='gray')
+plt.title('False Contouring')
+plt.show()
+
+
+3 Aim: To perform image addition and image complement operations.
+import cv2
+import matplotlib.pyplot as plt
+
+I1 = cv2.imread('image1.jpg')
+I2 = cv2.imread('image2.jpg')
+I2 = cv2.resize(I2, (I1.shape[1], I1.shape[0]))
+
+A = cv2.add(I1, I2)
+C = cv2.bitwise_not(I1)
+
+for i, img in enumerate([I1, A, C]):
+    plt.subplot(1, 3, i + 1)
+    plt.imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+    plt.title(['Original', 'Addition', 'Complement'][i])
+plt.show()
+
+
+4 To perform NOT, AND, OR, and XOR logical operations on images
+import cv2
+import matplotlib.pyplot as plt
+
+I1 = cv2.imread('image1.jpg', 0)
+I2 = cv2.imread('image2.jpg', 0)
+I2 = cv2.resize(I2, (I1.shape[1], I1.shape[0]))
+
+_, A = cv2.threshold(I1, 127, 255, cv2.THRESH_BINARY)
+_, B = cv2.threshold(I2, 127, 255, cv2.THRESH_BINARY)
+
+N = cv2.bitwise_not(A)
+AND = cv2.bitwise_and(A, B)
+OR = cv2.bitwise_or(A, B)
+XOR = cv2.bitwise_xor(A, B)
+
+for i, img in enumerate([A, N, AND, OR, XOR]):
+    plt.subplot(2, 3, i + 1)
+    plt.imshow(img, cmap='gray')
+    plt.title(['Original', 'NOT', 'AND', 'OR', 'XOR'][i])
+plt.show()
+
+
+5 To perform rotation, scaling, translation, and flipping on images.
+import cv2
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg')
+h, w = I.shape[:2]
+
+R = cv2.rotate(I, cv2.ROTATE_90_CLOCKWISE)
+S = cv2.resize(I, None, fx=2, fy=2)
+
+M = cv2.getRotationMatrix2D((w / 2, h / 2), 0, 1)
+M[0, 2] += 50
+M[1, 2] += 30
+T = cv2.warpAffine(I, M, (w, h))
+
+F = cv2.flip(I, 1)
+
+for i, img in enumerate([R, S, T, F]):
+    plt.subplot(2, 2, i + 1)
+    plt.imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+    plt.title(['Rotation', 'Scaling', 'Translation', 'Flipping'][i])
+plt.show()
+
+6 To perform histogram equalisation, contrast stretching, and gamma correction.
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg', 0)
+H = cv2.equalizeHist(I)
+C = cv2.normalize(I, None, 0, 255, cv2.NORM_MINMAX)
+G = np.array(255 * ((I / 255.0) ** 0.5), dtype=np.uint8)
+
+for i, img in enumerate([I, H, C, G]):
+    plt.subplot(2, 2, i + 1)
+    plt.imshow(img, cmap='gray')
+    plt.title(['Original', 'Histogram', 'Contrast', 'Gamma'][i])
+plt.show()
+
+
+7 To implement and observe different types of noise in images
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg', 0)
+
+G = np.random.normal(0, 20, I.shape)
+Gaussian = np.clip(I + G, 0, 255).astype(np.uint8)
+
+Salt = I.copy()
+Salt[np.random.rand(*I.shape) < 0.05] = 255
+Salt[np.random.rand(*I.shape) < 0.05] = 0
+
+Speckle = np.clip(I + I * 0.2 * np.random.randn(*I.shape), 0, 255).astype(np.uint8)
+Poisson = np.clip(np.random.poisson(I.astype(float)), 0, 255).astype(np.uint8)
+
+for i, img in enumerate([I, Gaussian, Salt, Speckle, Poisson]):
+    plt.subplot(2, 3, i + 1)
+    plt.imshow(img, cmap='gray')
+    plt.title(['Original', 'Gaussian', 'Salt & Pepper', 'Speckle', 'Poisson'][i])
+plt.show()
+
+
+8 To perform spatial filtering and spatial convolution on images.
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg', 0)
+
+Mean = cv2.blur(I, (3, 3))
+Gauss = cv2.GaussianBlur(I, (3, 3), 0)
+Median = cv2.medianBlur(I, 3)
+
+K = np.ones((3, 3), np.float32) / 9
+Conv = cv2.filter2D(I, -1, K)
+
+for i, img in enumerate([I, Mean, Gauss, Median, Conv]):
+    plt.subplot(2, 3, i + 1)
+    plt.imshow(img, cmap='gray')
+    plt.title(['Original', 'Mean', 'Gaussian', 'Median', 'Convolution'][i])
+plt.show()
+
+
+9 To implement FFT and frequency domain filtering on images
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg', 0)
+F = np.fft.fftshift(np.fft.fft2(I))
+
+h, w = I.shape
+Y, X = np.ogrid[:h, :w]
+Mask = (X - w // 2)**2 + (Y - h // 2)**2 < 30**2
+
+Filtered = F * Mask
+R = np.abs(np.fft.ifft2(np.fft.ifftshift(Filtered)))
+
+plt.subplot(131); plt.imshow(I, cmap='gray'); plt.title('Original')
+plt.subplot(132); plt.imshow(np.log(1 + np.abs(F)), cmap='gray'); plt.title('FFT')
+plt.subplot(133); plt.imshow(R, cmap='gray'); plt.title('Low Pass')
+plt.show()
+
+
+10 To understand image restoration and implement different restoration filters.
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg', 0)
+N = I.copy()
+N[np.random.rand(*I.shape) < 0.05] = 255
+N[np.random.rand(*I.shape) < 0.05] = 0
+
+M = cv2.medianBlur(N, 5)
+W = cv2.blur(N, (5, 5))
+G = cv2.GaussianBlur(N, (5, 5), 0)
+
+for i, img in enumerate([N, M, W, G]):
+    plt.subplot(2, 2, i + 1)
+    plt.imshow(img, cmap='gray')
+    plt.title(['Noisy', 'Median', 'Average', 'Gaussian'][i])
+plt.show()
+
+
+11 To understand and implement different edge detection operators.
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg', 0)
+
+S = cv2.convertScaleAbs(cv2.Sobel(I, cv2.CV_64F, 1, 0, ksize=3))
+kernel_prewitt = np.array([[1, 0, -1], [1, 0, -1], [1, 0, -1]], dtype=np.float32)
+P = cv2.convertScaleAbs(cv2.filter2D(I, -1, kernel_prewitt))
+C = cv2.Canny(I, 100, 200)
+R = cv2.convertScaleAbs(cv2.Laplacian(I, cv2.CV_64F))
+
+for i, img in enumerate([S, P, C, R]):
+    plt.subplot(2, 2, i + 1)
+    plt.imshow(img, cmap='gray')
+    plt.title(['Sobel', 'Prewitt', 'Canny', 'Laplacian'][i])
+plt.show()
+
+
+12 To perform image segmentation using simple, multiple, adaptive, and optimal thresholding.
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+from skimage.filters import threshold_multiotsu
+
+I = cv2.imread('image.jpg', 0)
+
+_, S = cv2.threshold(I, 127, 255, cv2.THRESH_BINARY)
+T = threshold_multiotsu(I, classes=4)
+M = np.digitize(I, bins=T)
+A = cv2.adaptiveThreshold(I, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, 11, 2)
+_, O = cv2.threshold(I, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+
+for i, img in enumerate([S, M, A, O]):
+    plt.subplot(2, 2, i + 1)
+    plt.imshow(img, cmap='gray')
+    plt.title(['Simple', 'Multiple', 'Adaptive', 'Optimal Otsu'][i])
+plt.show()
+
+
+13 To understand and implement morphological operations and their applications.
+import cv2
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg', 0)
+_, B = cv2.threshold(I, 127, 255, cv2.THRESH_BINARY)
+K = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+
+E = cv2.erode(B, K)
+D = cv2.dilate(B, K)
+O = cv2.morphologyEx(B, cv2.MORPH_OPEN, K)
+C = cv2.morphologyEx(B, cv2.MORPH_CLOSE, K)
+
+for i, img in enumerate([B, E, D, O, C]):
+    plt.subplot(2, 3, i + 1)
+    plt.imshow(img, cmap='gray')
+    plt.title(['Original', 'Erosion', 'Dilation', 'Opening', 'Closing'][i])
+plt.show()
+
+
+14 To understand and manipulate different color models on colour image
+import cv2
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg')
+RGB = cv2.cvtColor(I, cv2.COLOR_BGR2RGB)
+Gray = cv2.cvtColor(I, cv2.COLOR_BGR2GRAY)
+HSV = cv2.cvtColor(I, cv2.COLOR_BGR2HSV)
+Y = cv2.cvtColor(I, cv2.COLOR_BGR2YCrCb)
+
+plt.subplot(221); plt.imshow(RGB); plt.title('RGB')
+plt.subplot(222); plt.imshow(Gray, cmap='gray'); plt.title('Grayscale')
+plt.subplot(223); plt.imshow(HSV); plt.title('HSV')
+plt.subplot(224); plt.imshow(Y); plt.title('YCbCr')
+plt.show()
+
+
+15 To understand and implement extraction of image features and specifications.
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+I = cv2.imread('image.jpg', 0)
+E = cv2.Canny(I, 100, 200)
+
+Mean = np.mean(I)
+Std = np.std(I)
+p = np.bincount(I.ravel(), minlength=256) / I.size
+Entropy = -np.sum(p[p > 0] * np.log2(p[p > 0]))
+
+print("Mean:", Mean)
+print("Standard Deviation:", Std)
+print("Entropy:", Entropy)
+
+plt.subplot(121); plt.imshow(I, cmap='gray'); plt.title('Original')
+plt.subplot(122); plt.imshow(E, cmap='gray'); plt.title('Edge Features')
+plt.show()
